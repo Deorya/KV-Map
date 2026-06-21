@@ -1,0 +1,182 @@
+# Commands Log
+
+Working directory:
+
+```text
+$ cd /mnt/disk/deorya/workspace/KV_Map
+$ pwd
+/mnt/disk/deorya/workspace/KV_Map
+```
+
+Initial git commands requested:
+
+```text
+$ git status
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git remote -v
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git branch --show-current
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
+
+Directory setup:
+
+```text
+$ mkdir -p baselines
+$ mkdir -p docs/server-validation/vln-duet
+$ mkdir -p logs/server-validation/vln-duet
+```
+
+VLN-DUET clone:
+
+```text
+$ git clone https://github.com/cshizhe/VLN-DUET.git baselines/VLN-DUET
+Cloning into 'baselines/VLN-DUET'...
+```
+
+Repository state:
+
+```text
+$ git -C baselines/VLN-DUET remote -v
+origin  https://github.com/cshizhe/VLN-DUET.git (fetch)
+origin  https://github.com/cshizhe/VLN-DUET.git (push)
+
+$ git -C baselines/VLN-DUET rev-parse HEAD
+93e8b233164bc079a6db48b8a0a78d123ec8de41
+
+$ git -C baselines/VLN-DUET branch --show-current
+main
+
+$ git -C baselines/VLN-DUET log -1 --pretty=fuller
+commit 93e8b233164bc079a6db48b8a0a78d123ec8de41
+Merge: 4729a1e f977520
+Author:     Shizhe Chen <cshizhe@gmail.com>
+AuthorDate: Tue Jun 27 09:34:32 2023 +0200
+Commit:     GitHub <noreply@github.com>
+CommitDate: Tue Jun 27 09:34:32 2023 +0200
+
+    Merge pull request #18 from cshizhe/dependabot/pip/transformers-4.30.0
+    
+    Bump transformers from 4.12.5 to 4.30.0
+```
+
+Environment:
+
+```text
+$ uname -a
+Linux zyserver 6.8.0-90-generic #91~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Thu Nov 20 15:20:45 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+
+$ cat /etc/os-release
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+VERSION_ID="22.04"
+
+$ python --version
+Python 3.13.9
+
+$ conda --version
+conda 25.9.1
+
+$ nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.
+```
+
+Conda env list:
+
+```text
+base     * /mnt/disk/deorya/miniconda3
+FlyLoRA    /mnt/disk/deorya/miniconda3/envs/FlyLoRA
+TANGO      /mnt/disk/deorya/miniconda3/envs/TANGO
+openclaw   /mnt/disk/deorya/miniconda3/envs/openclaw
+```
+
+Import checks:
+
+```text
+$ python -c "..."
+{'numpy': False, 'torch': False, 'transformers': False, 'h5py': False, 'jsonlines': False, 'easydict': False, 'shapely': False, 'networkx': False, 'tensorboardX': False, 'MatterSim': False, 'line_profiler': False}
+
+$ conda run -n FlyLoRA python -c "..."
+torch 2.4.0+cu121
+cuda_available False
+torch_cuda 12.1
+transformers 4.44.0
+h5py 3.12.1
+networkx 3.2.1
+{'torch': True, 'transformers': True, 'h5py': True, 'jsonlines': False, 'easydict': False, 'shapely': False, 'networkx': True, 'tensorboardX': False, 'MatterSim': False, 'line_profiler': False}
+
+$ conda run -n TANGO python -c "..."
+torch 2.10.0+cu128
+cuda_available False
+torch_cuda 12.8
+networkx 3.4.2
+```
+
+Script checks:
+
+```text
+$ bash -n map_nav_src/scripts/run_r2r.sh
+# passed
+
+$ conda run -n FlyLoRA python r2r/main_nav.py --help
+ModuleNotFoundError: No module named 'tensorboardX'
+```
+
+Resource checks:
+
+```text
+$ ls -la baselines/VLN-DUET/datasets
+ls: cannot access 'baselines/VLN-DUET/datasets': No such file or directory
+
+$ test -f /mnt/disk/deorya/data/datasets/ScaleVLN/r2r_preprocess_data/annotations/R2R_val_unseen_enc.json && echo present
+present
+
+$ test -d /mnt/disk/deorya/data/datasets/ScaleVLN/r2r_preprocess_data/connectivity_mp3d && echo present
+present
+
+$ test -f /mnt/disk/deorya/data/datasets/ScaleVLN/features/clip_vit-b16_mp3d_original.hdf5 && echo present
+present
+
+$ test -f /mnt/disk/deorya/data/datasets/ScaleVLN/trained_models/finetune/duet_vit-b16_ft_best_val_unseen && echo present
+present
+
+$ find /mnt/disk/deorya -maxdepth 6 -type f -name 'MatterSim*.so'
+# no output
+```
+
+Feature samples:
+
+```text
+clip_vit-b16_mp3d_original.hdf5 sample: (36, 512) float64
+clip_vit-h14_mp3d_original.hdf5 sample: (36, 1024) float64
+```
+
+Final artifact check:
+
+```text
+$ find docs/server-validation/vln-duet logs/server-validation/vln-duet -type f -maxdepth 4 -print
+docs/server-validation/vln-duet/r2r-eval-check.md
+docs/server-validation/vln-duet/kvmap-entrypoints.md
+docs/server-validation/vln-duet/blockers.md
+docs/server-validation/vln-duet/environment.md
+docs/server-validation/vln-duet/README.md
+logs/server-validation/vln-duet/errors.log
+logs/server-validation/vln-duet/commands.log
+
+$ wc -l docs/server-validation/vln-duet/*.md logs/server-validation/vln-duet/*.log
+617 total
+```
+
+Temporary git-dir fallback:
+
+```text
+$ git --git-dir=/tmp/kvmap-vln-duet-phase0.git --work-tree=/mnt/disk/deorya/workspace/KV_Map init
+Initialized empty Git repository in /tmp/kvmap-vln-duet-phase0.git/
+
+$ git --git-dir=/tmp/kvmap-vln-duet-phase0.git --work-tree=/mnt/disk/deorya/workspace/KV_Map checkout -b server/vln-duet-phase0
+Switched to a new branch 'server/vln-duet-phase0'
+```

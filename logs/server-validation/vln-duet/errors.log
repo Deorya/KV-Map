@@ -1,0 +1,93 @@
+# Errors Log
+
+## Root workspace git is unavailable
+
+```text
+$ git status
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git remote -v
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git branch --show-current
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git checkout -b server/vln-duet-phase0
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+$ git init
+/mnt/disk/deorya/workspace/KV_Map/.git/info/: Read-only file system
+
+$ git add docs/server-validation/vln-duet logs/server-validation/vln-duet
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
+
+Observed `.git` state:
+
+```text
+.git exists but is an empty read-only directory:
+total 4
+dr-xr-xr-x 2 deorya deorya   40 Jun 21 15:46 .
+drwxrwxr-x 6 deorya deorya 4096 Jun 21 15:46 ..
+```
+
+## GPU driver unavailable
+
+```text
+$ nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.
+```
+
+## Base Python environment lacks dependencies
+
+```text
+$ python r2r/main_nav.py --help
+Traceback (most recent call last):
+  File ".../map_nav_src/r2r/main_nav.py", line 4, in <module>
+    import numpy as np
+ModuleNotFoundError: No module named 'numpy'
+```
+
+## FlyLoRA environment still lacks dependencies
+
+```text
+$ conda run -n FlyLoRA python r2r/main_nav.py --help
+Traceback (most recent call last):
+  File ".../map_nav_src/r2r/main_nav.py", line 8, in <module>
+    from tensorboardX import SummaryWriter
+ModuleNotFoundError: No module named 'tensorboardX'
+```
+
+## Missing default VLN-DUET data path
+
+```text
+$ ls -la baselines/VLN-DUET/datasets
+ls: cannot access 'baselines/VLN-DUET/datasets': No such file or directory
+```
+
+Missing default resource paths for the documented command:
+
+```text
+baselines/VLN-DUET/datasets/R2R/annotations
+baselines/VLN-DUET/datasets/R2R/connectivity
+baselines/VLN-DUET/datasets/R2R/features/pth_vit_base_patch16_224_imagenet.hdf5
+baselines/VLN-DUET/datasets/R2R/trained_models/best_val_unseen
+```
+
+## MatterSim missing
+
+```text
+$ find /mnt/disk/deorya -maxdepth 6 -type f -name 'MatterSim*.so'
+# no output
+```
+
+Import checks also report `MatterSim: False`.
+
+## HuggingFace cache missing
+
+No local `bert-base-uncased` config/tokenizer was found under `/mnt/disk/deorya/.cache/huggingface`. VLN-DUET calls `AutoTokenizer.from_pretrained('bert-base-uncased')` and `PretrainedConfig.from_pretrained('bert-base-uncased')`, so offline eval would need this cache populated.
