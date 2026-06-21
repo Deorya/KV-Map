@@ -1,0 +1,165 @@
+# Errors Log
+
+## Root Git
+
+```text
+$ git status
+fatal: not a git repository (or any parent up to mount point /mnt)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
+
+Root `.git` remains an empty read-only injected directory, so the temporary git-dir workflow is still required.
+
+## GPU / CUDA
+
+```text
+$ nvidia-smi
+NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.
+```
+
+CPU torch `.cuda()` check:
+
+```text
+torch 1.7.1+cpu
+cuda_available False
+cuda tensor failed: AssertionError('Torch not compiled with CUDA enabled')
+```
+
+FlyLoRA CUDA build check:
+
+```text
+torch 2.4.0+cu121
+cuda_available False
+torch_cuda 12.1
+```
+
+## MatterSim
+
+```text
+MatterSim import failed: ModuleNotFoundError("No module named 'MatterSim'")
+```
+
+`main_nav.py --help` with `PYTHONPATH=.`:
+
+```text
+Traceback (most recent call last):
+  File "r2r/main_nav.py", line 17, in <module>
+    from r2r.env import R2RNavBatch
+  File ".../map_nav_src/r2r/env.py", line 12, in <module>
+    import MatterSim
+ModuleNotFoundError: No module named 'MatterSim'
+```
+
+## Conda / Pip Setup
+
+Named env creation failed:
+
+```text
+NoWritableEnvsDirError:
+  - /mnt/disk/deorya/.conda/envs
+  - /mnt/disk/deorya/miniconda3/envs
+```
+
+First path env create failed under sandbox network and read-only cache:
+
+```text
+PermissionError: [Errno 1] Operation not permitted
+OSError: [Errno 30] Read-only file system: '/mnt/disk/deorya/.cache/conda-anaconda-tos/...cache'
+```
+
+Plugin-disabled conda create first failed because libmamba plugin was disabled:
+
+```text
+CondaValueError: You have chosen a non-default solver backend (libmamba) but it was not recognized. Choose one of: classic
+```
+
+Resolution:
+
+```text
+CONDA_NO_PLUGINS=true ... conda create --solver classic -p .conda-envs/vlnduet python=3.8.5 -y
+```
+
+Initial pip install without network permission failed:
+
+```text
+ProxyError('Cannot connect to proxy.')
+ERROR: Could not find a version that satisfies the requirement numpy==1.20.3
+```
+
+## TensorboardX / Protobuf
+
+Before pinning protobuf:
+
+```text
+TypeError: Descriptors cannot be created directly.
+```
+
+Resolution:
+
+```text
+pip install protobuf==3.20.3
+```
+
+## Python Import Path
+
+Running `python r2r/main_nav.py --help` from `map_nav_src` without `PYTHONPATH=.` failed:
+
+```text
+ModuleNotFoundError: No module named 'utils'
+```
+
+Resolution for script parsing:
+
+```text
+PYTHONPATH=. python r2r/main_nav.py ...
+```
+
+This then progressed to the real blocker: missing `MatterSim`.
+
+## Parser Feature Name
+
+Trying to pass CLIP feature name directly:
+
+```text
+--features clip_vit-b16
+KeyError('clip_vit-b16')
+```
+
+Stock parser only maps `features=vitbase`.
+
+## HuggingFace Cache
+
+Offline local check:
+
+```text
+tokenizer local failed: OSError("... couldn't find it in the cached files ... bert-base-uncased ...")
+config local failed: OSError("... couldn't find it in the cached files ... bert-base-uncased ...")
+```
+
+## Docker / Native MatterSim Build Dependencies
+
+```text
+$ docker ps
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+
+$ which nvidia-docker
+# no output
+
+$ which nvcc
+# no output
+
+$ pkg-config --modversion opencv4
+No package 'opencv4' found
+
+$ pkg-config --modversion opencv
+No package 'opencv' found
+
+$ pkg-config --modversion epoxy
+No package 'epoxy' found
+
+$ ls /usr/include/glm
+No such file or directory
+
+$ printenv DISPLAY
+# empty
+```
